@@ -1,90 +1,70 @@
-// order-service/index.js
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
-const bodyParser = require('body-parser');
 const cors = require('cors');
-const axios = require('axios'); // Library untuk request ke service lain
-
+const axios = require('axios');
 const app = express();
-const PORT = 3002; // Port khusus Order Service
-const MENU_SERVICE_URL = 'http://localhost:3001/menus';
+const PORT = 3003;
 
-app.use(bodyParser.json());
+const MENU_SERVICE_URL = 'http://localhost:3002/menus'; 
+
+app.use(express.json());
 app.use(cors());
 
-// KONEKSI DATABASE SENDIRI (orders.db)
-// Ini membuktikan pemisahan database secara fisik
-const db = new sqlite3.Database('./order-service/orders.db');
+const db = new sqlite3.Database('./orders.db');
 
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS orders (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_pesanan INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
         menu_id INTEGER,
-        nama_menu_snapshot TEXT, -- Menyimpan nama menu saat dipesan (histori)
-        quantity INTEGER,
+        nama_menu TEXT,
+        harga_saat_pesan INTEGER,
+        qty INTEGER,
         total_harga INTEGER,
-        status TEXT
+        status_pesanan TEXT,
+        tanggal_pesanan DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 });
 
-// --- CRUD IMPLEMENTATION ---
-
-// 1. CREATE ORDER (Komunikasi Antar Service terjadi di sini)
+// CREATE ORDER
 app.post('/orders', async (req, res) => {
-    const { menu_id, quantity } = req.body;
-
+    const { user_id, menu_id, qty } = req.body;
     try {
-        // LANGKAH 1: Request ke Menu Service untuk cek data & harga
-        // Service Order TIDAK BOLEH akses database menu secara langsung
-        const menuResponse = await axios.get(`${MENU_SERVICE_URL}/${menu_id}`);
-        const menuData = menuResponse.data;
+        const menuResp = await axios.get(`${MENU_SERVICE_URL}/${menu_id}`);
+        const menu = menuResp.data;
+        
+        if (!menu || menu.stok < qty) return res.status(400).json({error: "Stok tidak mencukupi"});
 
-        if (!menuData) {
-            return res.status(404).json({ error: "Menu tidak ditemukan di Menu Service" });
-        }
-
-        // LANGKAH 2: Hitung Total
-        const total_harga = menuData.harga * quantity;
-
-        // LANGKAH 3: Simpan ke Database Order sendiri
-        db.run("INSERT INTO orders (menu_id, nama_menu_snapshot, quantity, total_harga, status) VALUES (?, ?, ?, ?, ?)", 
-            [menu_id, menuData.nama, quantity, total_harga, 'DIBAYAR'], 
-            function(err) {
+        const total = menu.harga * qty;
+        
+        db.run(`INSERT INTO orders (user_id, menu_id, nama_menu, harga_saat_pesan, qty, total_harga, status_pesanan) 
+                VALUES (?, ?, ?, ?, ?, ?, 'Pending')`, 
+            [user_id, menu_id, menu.nama_menu, menu.harga, qty, total], function(err) {
                 if (err) return res.status(500).json({error: err.message});
-                res.json({ 
-                    message: "Order Berhasil",
-                    detail: {
-                        id_order: this.lastID,
-                        item: menuData.nama,
-                        qty: quantity,
-                        total: total_harga
-                    }
-                });
-            }
-        );
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: "Gagal menghubungkan ke Menu Service" });
-    }
+                res.json({ message: "Order Created", id: this.lastID });
+            });
+    } catch (error) { res.status(500).json({ error: "Gagal memproses pesanan" }); }
 });
 
-// 2. READ ALL ORDERS
+// GET ALL (Untuk Admin & User)
 app.get('/orders', (req, res) => {
-    db.all("SELECT * FROM orders ORDER BY id DESC", [], (err, rows) => {
-        if (err) return res.status(500).json({error: err.message});
-        res.json(rows);
+    const userId = req.query.user_id;
+    let sql = "SELECT * FROM orders ORDER BY id_pesanan DESC";
+    let params = [];
+    
+    if (userId) {
+        sql = "SELECT * FROM orders WHERE user_id = ? ORDER BY id_pesanan DESC";
+        params = [userId];
+    }
+    db.all(sql, params, (err, rows) => res.json(rows));
+});
+
+// UPDATE STATUS (Untuk Admin)
+app.put('/orders/:id/status', (req, res) => {
+    const { status } = req.body; // Pending, Diproses, Selesai
+    db.run("UPDATE orders SET status_pesanan = ? WHERE id_pesanan = ?", [status, req.params.id], (err) => {
+        res.json({message: "Status Updated"});
     });
 });
 
-// 3. DELETE ORDER
-app.delete('/orders/:id', (req, res) => {
-    db.run("DELETE FROM orders WHERE id = ?", [req.params.id], function(err) {
-        if (err) return res.status(500).json({error: err.message});
-        res.json({ message: "History pesanan dihapus" });
-    });
-});
-
-app.listen(PORT, () => {
-    console.log(`[Order Service] Running on http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`[Order Service] Ready on port ${PORT}`));

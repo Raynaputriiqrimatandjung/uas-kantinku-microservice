@@ -3,128 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kantinku - Microservice App</title>
+    <title>Masuk - Kantinku</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f4f4f4; padding: 20px; }
-        .container { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        h2 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        input, button { width: 100%; padding: 10px; margin: 5px 0; box-sizing: border-box; }
-        button { background: #007bff; color: white; border: none; cursor: pointer; }
-        button:hover { background: #0056b3; }
-        button.delete { background: #dc3545; width: auto; padding: 5px 10px; float: right;}
-        .item-list { list-style: none; padding: 0; }
-        .item-list li { background: #f9f9f9; border-bottom: 1px solid #ddd; padding: 10px; display: flow-root; }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #fff5eb 0%, #ffffff 100%);
+        }
+        .auth-card { width: 100%; max-width: 400px; text-align: center; }
+
+        /* --- STYLE KHUSUS PASSWORD TOGGLE --- */
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper input {
+            padding-right: 45px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.3s;
+            font-size: 1rem;
+            z-index: 10;
+        }
+
+        .toggle-password:hover {
+            color: var(--primary);
+        }
     </style>
 </head>
 <body>
-    <h1 style="text-align: center;">Aplikasi Kantinku (Microservice)</h1>
-    
-    <div class="container">
-        <div class="card">
-            <h2>🍴 Kelola Menu (Service 1)</h2>
-            <input type="text" id="menuName" placeholder="Nama Makanan">
-            <input type="number" id="menuPrice" placeholder="Harga">
-            <input type="number" id="menuStock" placeholder="Stok">
-            <button onclick="addMenu()">Tambah Menu</button>
-            
-            <h3>Daftar Menu:</h3>
-            <ul id="menuList" class="item-list"></ul>
-        </div>
 
-        <div class="card">
-            <h2>🛒 Buat Pesanan (Service 2)</h2>
-            <input type="number" id="orderMenuId" placeholder="ID Menu yang dibeli">
-            <input type="number" id="orderQty" placeholder="Jumlah (Qty)">
-            <button onclick="createOrder()" style="background-color: #28a745;">Bayar & Pesan</button>
+    <div class="card-glass auth-card">
+        <h1 style="font-size: 2rem; margin-bottom: 5px;">🍽️ Kantinku</h1>
+        <p class="mb-2" style="color: var(--text-muted);">Masuk untuk mulai memesan</p>
+
+        <form onsubmit="handleLogin(event)" style="margin-top: 2rem;">
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="contoh: user@gmail.com" required>
+            </div>
             
-            <h3>Riwayat Pesanan:</h3>
-            <ul id="orderList" class="item-list"></ul>
-        </div>
+            <div class="input-group">
+                <label>Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" placeholder="••••••••" required>
+                    <i class="fa-solid fa-eye toggle-password" id="toggleIcon" onclick="togglePasswordVisibility()"></i>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-primary">Masuk Sekarang</button>
+        </form>
+
+        <p class="mt-2" style="font-size: 0.9rem;">
+           Belum punya akun? <a href="register.html" style="color: var(--primary); font-weight: 600;">Daftar disini</a>
+        </p>
     </div>
 
     <script>
-        const MENU_API = 'http://localhost:3001/menus';
-        const ORDER_API = 'http://localhost:3002/orders';
+        // 1. LOGIC JAVASCRIPT TOGGLE PASSWORD
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('password');
+            const icon = document.getElementById('toggleIcon');
 
-        // --- FUNGSI UNTUK MENU SERVICE ---
-        async function fetchMenus() {
-            const res = await fetch(MENU_API);
-            const data = await res.json();
-            const list = document.getElementById('menuList');
-            list.innerHTML = '';
-            data.forEach(menu => {
-                list.innerHTML += `
-                    <li>
-                        <b>[ID: ${menu.id}]</b> ${menu.nama} - Rp${menu.harga} (Stok: ${menu.stok})
-                        <button class="delete" onclick="deleteMenu(${menu.id})">Hapus</button>
-                    </li>`;
-            });
-        }
-
-        async function addMenu() {
-            const nama = document.getElementById('menuName').value;
-            const harga = document.getElementById('menuPrice').value;
-            const stok = document.getElementById('menuStock').value;
-            
-            await fetch(MENU_API, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nama, harga, stok })
-            });
-            fetchMenus();
-        }
-
-        async function deleteMenu(id) {
-            if(confirm('Hapus menu ini?')) {
-                await fetch(`${MENU_API}/${id}`, { method: 'DELETE' });
-                fetchMenus();
-            }
-        }
-
-        // --- FUNGSI UNTUK ORDER SERVICE ---
-        async function fetchOrders() {
-            const res = await fetch(ORDER_API);
-            const data = await res.json();
-            const list = document.getElementById('orderList');
-            list.innerHTML = '';
-            data.forEach(order => {
-                list.innerHTML += `
-                    <li>
-                        <b>Order #${order.id}</b>: ${order.nama_menu_snapshot} <br>
-                        ${order.quantity} x Total: Rp${order.total_harga}
-                        <button class="delete" onclick="deleteOrder(${order.id})">X</button>
-                    </li>`;
-            });
-        }
-
-        async function createOrder() {
-            const menu_id = document.getElementById('orderMenuId').value;
-            const quantity = document.getElementById('orderQty').value;
-
-            const res = await fetch(ORDER_API, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ menu_id, quantity })
-            });
-            
-            const result = await res.json();
-            if(res.ok) {
-                alert(`Sukses! Total Bayar: Rp${result.detail.total}`);
-                fetchOrders();
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
             } else {
-                alert('Gagal: ' + result.error);
+                passwordInput.type = "password";
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
             }
         }
 
-        async function deleteOrder(id) {
-            await fetch(`${ORDER_API}/${id}`, { method: 'DELETE' });
-            fetchOrders();
-        }
+        // 2. LOGIC LOGIN (YANG DIPERBAIKI)
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            console.log("Login:", email);
 
-        // Init Data
-        fetchMenus();
-        fetchOrders();
+            if(email.includes("admin")) {
+                alert("Login Berhasil sebagai Admin!");
+                window.location.href = "admin.html";
+            } else {
+                alert("Login Berhasil! Selamat datang.");
+                // PERBAIKAN: Arahkan ke menu.html, bukan index.html
+                window.location.href = "menu.html"; 
+            }
+        }
     </script>
 </body>
 </html>

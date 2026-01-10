@@ -1,79 +1,53 @@
-// menu-service/index.js
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
-const bodyParser = require('body-parser');
 const cors = require('cors');
-
 const app = express();
-const PORT = 3001; // Port khusus Menu Service
+const PORT = 3002;
 
-app.use(bodyParser.json());
+app.use(express.json());
 app.use(cors());
 
-// KONEKSI DATABASE SENDIRI (menu.db)
-const db = new sqlite3.Database('./menu-service/menu.db');
+const db = new sqlite3.Database('./menu.db');
 
-// Inisialisasi Tabel
 db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS menus (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nama TEXT,
+        id_menu INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama_menu TEXT,
+        kategori TEXT,
         harga INTEGER,
-        stok INTEGER
+        stok INTEGER,
+        status_menu TEXT,
+        gambar_url TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 });
 
-// --- CRUD IMPLEMENTATION ---
-
-// 1. CREATE MENU
-app.post('/menus', (req, res) => {
-    const { nama, harga, stok } = req.body;
-    db.run("INSERT INTO menus (nama, harga, stok) VALUES (?, ?, ?)", 
-        [nama, harga, stok], 
-        function(err) {
-            if (err) return res.status(500).json({error: err.message});
-            res.json({ id: this.lastID, nama, harga, stok, status: "Berhasil dibuat" });
-        }
-    );
-});
-
-// 2. READ ALL MENUS
+// CRUD
 app.get('/menus', (req, res) => {
-    db.all("SELECT * FROM menus", [], (err, rows) => {
-        if (err) return res.status(500).json({error: err.message});
-        res.json(rows);
-    });
+    db.all("SELECT * FROM menus ORDER BY id_menu DESC", [], (err, rows) => res.json(rows));
 });
 
-// 3. READ SINGLE MENU (Penting untuk komunikasi antar service)
 app.get('/menus/:id', (req, res) => {
-    db.get("SELECT * FROM menus WHERE id = ?", [req.params.id], (err, row) => {
-        if (err) return res.status(500).json({error: err.message});
-        if (!row) return res.status(404).json({error: "Menu tidak ditemukan"});
-        res.json(row);
-    });
+    db.get("SELECT * FROM menus WHERE id_menu = ?", [req.params.id], (err, row) => res.json(row));
 });
 
-// 4. UPDATE MENU
+app.post('/menus', (req, res) => {
+    const { nama_menu, kategori, harga, stok, status_menu, gambar_url } = req.body;
+    db.run("INSERT INTO menus (nama_menu, kategori, harga, stok, status_menu, gambar_url) VALUES (?, ?, ?, ?, ?, ?)", 
+        [nama_menu, kategori, harga, stok, status_menu, gambar_url], function(err) {
+            if(err) return res.status(500).json({error: err.message});
+            res.json({ id: this.lastID, message: "Menu Created" });
+        });
+});
+
 app.put('/menus/:id', (req, res) => {
-    const { nama, harga, stok } = req.body;
-    db.run("UPDATE menus SET nama = ?, harga = ?, stok = ? WHERE id = ?", 
-        [nama, harga, stok, req.params.id], 
-        function(err) {
-            if (err) return res.status(500).json({error: err.message});
-            res.json({ message: "Menu berhasil diupdate" });
-        }
-    );
+    const { nama_menu, kategori, harga, stok, status_menu, gambar_url } = req.body;
+    db.run(`UPDATE menus SET nama_menu=?, kategori=?, harga=?, stok=?, status_menu=?, gambar_url=? WHERE id_menu=?`,
+        [nama_menu, kategori, harga, stok, status_menu, gambar_url, req.params.id], (err) => res.json({message: "Menu Updated"}));
 });
 
-// 5. DELETE MENU
 app.delete('/menus/:id', (req, res) => {
-    db.run("DELETE FROM menus WHERE id = ?", [req.params.id], function(err) {
-        if (err) return res.status(500).json({error: err.message});
-        res.json({ message: "Menu berhasil dihapus" });
-    });
+    db.run("DELETE FROM menus WHERE id_menu = ?", [req.params.id], (err) => res.json({message: "Menu Deleted"}));
 });
 
-app.listen(PORT, () => {
-    console.log(`[Menu Service] Running on http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`[Menu Service] Ready on port ${PORT}`));

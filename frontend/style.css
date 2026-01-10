@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+:root {
+    /* Color Palette */
+    --primary: #FF8C42; /* Soft Orange - Warna Makanan */
+    --primary-hover: #e67e3a;
+    --secondary: #2D3436; /* Dark Gunmetal - Teks Utama */
+    --bg-body: #F9FAFB; /* Off-white - Background Bersih */
+    --bg-card: #FFFFFF;
+    --text-muted: #636e72;
+    --danger: #ff7675;
+    --success: #00b894;
+    
+    /* Spacing & Radius */
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --shadow-soft: 0 10px 40px -10px rgba(0,0,0,0.08);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+body { background-color: var(--bg-body); color: var(--secondary); line-height: 1.6; }
+
+/* Komponen Card Global */
+.card-glass {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 2rem;
+    border: 1px solid rgba(0,0,0,0.02);
+}
+
+/* Tombol Modern */
+.btn-primary {
+    background: var(--primary);
+    color: white;
+    padding: 0.8rem 1.5rem;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.3s;
+    width: 100%;
+}
+
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255, 140, 66, 0.4); }
+
+/* Input Field yang Bersih */
+.input-group { margin-bottom: 1.2rem; text-align: left; }
+.input-group label { display: block; font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted); }
+.input-group input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #eee;
+    border-radius: var(--radius-md);
+    outline: none;
+    transition: 0.3s;
+}
+.input-group input:focus { border-color: var(--primary); }
